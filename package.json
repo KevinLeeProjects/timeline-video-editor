@@ -1,0 +1,47 @@
+{
+  "name": "bipo-video-editor",
+  "version": "1.8.0",
+  "description": "Desktop video editor with big volume boost (up to 10000%)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:web": "node server.js",
+    "dist": "electron-builder --win",
+    "release": "node scripts/release.js"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "Bipo Video Editor",
+  "build": {
+    "appId": "com.bipo.videoeditor",
+    "productName": "Bipo Video Editor",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "server.js",
+      "updater.js",
+      "public/**/*",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Bipo Video Editor"
+    }
+  }
+}

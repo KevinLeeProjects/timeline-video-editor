@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bipo Video Editor</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">▶</span> Bipo</div>
+    <div class="proj-menu">
+      <button id="projBtn" class="btn small ghost" title="New project or open an earlier one">Projects ▾</button>
+      <div id="projPanel" class="proj-panel hidden">
+        <button id="projNew" class="btn primary wide-btn">＋ New project</button>
+        <div class="proj-head">Recent projects</div>
+        <div id="projList" class="proj-list"></div>
+      </div>
+    </div>
+    <input id="projectName" class="project-name" value="Untitled video" spellcheck="false" title="Project name (click to rename)" />
+    <div class="spacer"></div>
+    <div id="updateBar" class="update-bar hidden">
+      <span id="updateText">Update available</span>
+      <button id="updateBtn" class="btn small primary">Restart &amp; update</button>
+      <button id="updateLater" class="btn small ghost" title="Hide until next launch">Later</button>
+    </div>
+    <button id="appVersion" class="version hidden" title="Check for updates"></button>
+    <label class="inline">Format
+      <select id="aspect">
+        <option value="16:9">16:9 Landscape</option>
+        <option value="9:16">9:16 Vertical</option>
+        <option value="1:1">1:1 Square</option>
+        <option value="4:5">4:5 Portrait</option>
+      </select>
+    </label>
+    <label class="inline">Quality
+      <select id="resolution">
+        <option value="720">720p</option>
+        <option value="1080" selected>1080p</option>
+        <option value="1440">1440p</option>
+        <option value="2160">4K</option>
+      </select>
+    </label>
+    <button id="exportBtn" class="btn primary">Export</button>
+  </header>
+
+  <main class="workspace">
+    <!-- Media library -->
+    <aside class="panel library">
+      <div class="panel-head">
+        <h2>Your media</h2>
+        <label class="btn small">
+          + Import
+          <input id="fileInput" type="file" accept="video/*,audio/*" multiple hidden />
+        </label>
+      </div>
+      <div id="libraryList" class="library-list"></div>
+      <div id="libraryEmpty" class="empty">
+        Drop videos here<br /><span>or click <b>+ Import</b></span>
+      </div>
+      <div id="uploads"></div>
+      <div id="mediaSel" class="media-sel hidden">
+        <span id="mediaSelText"></span>
+        <button id="mediaAdd" class="btn small primary" title="Add the selected files to the timeline">+ Add</button>
+        <button id="mediaRemove" class="btn small ghost danger" title="Remove the selected files (Del)">Remove</button>
+        <button id="mediaClear" class="btn small ghost" title="Clear selection (Esc)">✕</button>
+      </div>
+    </aside>
+
+    <!-- Preview -->
+    <section class="preview">
+      <div class="stage-wrap" id="stageWrap">
+        <div class="stage" id="stage">
+          <video id="player" playsinline preload="auto"></video>
+          <div class="pip hidden" id="pipBox" title="Drag to move · drag any edge or corner to resize">
+            <video id="pipVideo" playsinline preload="auto"></video>
+          </div>
+          <div class="pip-frame hidden" id="pipFrame">
+            <div class="pip-h" data-h="n"></div><div class="pip-h" data-h="s"></div>
+            <div class="pip-h" data-h="e"></div><div class="pip-h" data-h="w"></div>
+            <div class="pip-h" data-h="nw"></div><div class="pip-h" data-h="ne"></div>
+            <div class="pip-h" data-h="sw"></div><div class="pip-h" data-h="se"></div>
+          </div>
+          <div class="stage-empty" id="stageEmpty">Import a video to get started</div>
+        </div>
+      </div>
+      <div class="transport">
+        <button id="toStartBtn" class="icon" title="Go to start (Home)">⏮</button>
+        <button id="playBtn" class="icon play" title="Play / pause (Space)">▶</button>
+        <span class="time"><span id="curTime">0:00.0</span> / <span id="totTime">0:00.0</span></span>
+        <div class="spacer"></div>
+        <div class="meter" title="Output level (what your export will sound like)">
+          <div class="meter-bar"><div id="meterFill"></div><div id="meterPeak"></div></div>
+          <span id="meterDb">-∞ dB</span>
+          <span id="clipLed" class="led">CLIP</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Properties -->
+    <aside class="panel props">
+      <div id="pipProps" class="section hidden">
+        <h2>Picture in picture</h2>
+        <div id="pipVisual">
+          <p class="hint">Drag the small video in the preview to move it. Drag any edge or corner to resize it.</p>
+          <div class="corners" id="pipCorners">
+            <button data-corner="tl" title="Top left">↖</button>
+            <button data-corner="tr" title="Top right">↗</button>
+            <button data-corner="c" title="Centre">⊙</button>
+            <button data-corner="bl" title="Bottom left">↙</button>
+            <button data-corner="br" title="Bottom right">↘</button>
+            <button data-corner="full" title="Fill the frame">⛶</button>
+          </div>
+          <label class="slider-row">Size <input id="pipSize" type="range" min="5" max="100" value="30" /><span id="pipSizeVal">30%</span></label>
+          <label class="slider-row">Opacity <input id="pipOpacity" type="range" min="10" max="100" value="100" /><span id="pipOpacityVal">100%</span></label>
+          <label class="slider-row">Corners <input id="pipRadius" type="range" min="0" max="300" value="24" /><span id="pipRadiusVal">24</span></label>
+          <label class="slider-row">Border <input id="pipBorder" type="range" min="0" max="40" value="0" /><span id="pipBorderVal">0</span>
+            <input id="pipBorderColor" type="color" value="#ffffff" title="Border colour" /></label>
+        </div>
+        <label class="row">Starts at (s) <input id="pipStart" type="number" min="0" step="0.1" /></label>
+      </div>
+
+      <div id="clipProps" class="section hidden">
+        <h2 id="clipPropsTitle">Clip</h2>
+        <div class="clip-name" id="clipName"></div>
+
+        <div class="speed-box">
+          <div class="speed-head"><span>Speed</span><span id="speedVal">1×</span></div>
+          <input id="speedSlider" type="range" min="-2" max="4" step="0.01" value="0" class="vol-slider" title="Slower ← → Faster" />
+          <div class="presets" id="speedPresets">
+            <button data-s="0.25">0.25×</button>
+            <button data-s="0.5">0.5×</button>
+            <button data-s="1">1×</button>
+            <button data-s="1.5">1.5×</button>
+            <button data-s="2">2×</button>
+            <button data-s="4">4×</button>
+            <button data-s="8">8×</button>
+          </div>
+          <label class="row">Exact speed
+            <input id="speedNumber" type="number" min="0.25" max="16" step="0.05" value="1" />
+          </label>
+        </div>
+
+        <div class="rotate-box" id="rotateBox">
+          <span>Rotate</span>
+          <span id="rotateVal" class="rotate-val">0°</span>
+          <button id="rotLeft" class="btn small ghost" title="Rotate 90° left">⟲ 90°</button>
+          <button id="rotRight" class="btn small ghost" title="Rotate 90° right">⟳ 90°</button>
+        </div>
+
+        <div class="vol-big">
+          <span id="volPct">100%</span>
+          <span id="volDb" class="db">+0.0 dB</span>
+        </div>
+        <input id="volSlider" type="range" min="0" max="2000" step="5" value="100" class="vol-slider" />
+        <div class="scale"><span>0%</span><span>500%</span><span>1000%</span><span>1500%</span><span>2000%</span></div>
+        <div class="presets" id="volPresets">
+          <button data-v="0">Mute</button>
+          <button data-v="100">100%</button>
+          <button data-v="200">200%</button>
+          <button data-v="400">400%</button>
+          <button data-v="800">800%</button>
+          <button data-v="1500">1500%</button>
+        </div>
+        <label class="row">Exact %
+          <input id="volNumber" type="number" min="0" max="10000" step="1" value="100" />
+        </label>
+        <button id="maximizeBtn" class="btn wide" title="Raise this clip so its loudest moment just touches the top, without distortion">
+          ⤒ Maximize clip (no distortion)
+        </button>
+        <button id="applyAllBtn" class="btn wide ghost">Apply this volume to all clips</button>
+
+        <div class="grid2">
+          <label>Fade in (s)<input id="fadeIn" type="number" min="0" step="0.1" value="0" /></label>
+          <label>Fade out (s)<input id="fadeOut" type="number" min="0" step="0.1" value="0" /></label>
+          <label id="trimInRow">Start (s)<input id="trimIn" type="number" min="0" step="0.1" /></label>
+          <label id="trimOutRow">End (s)<input id="trimOut" type="number" min="0" step="0.1" /></label>
+        </div>
+        <div class="actions">
+          <button id="splitBtn2" class="btn ghost">Split (S)</button>
+          <button id="dupBtn" class="btn ghost">Duplicate</button>
+          <button id="deleteBtn" class="btn ghost danger">Delete</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Master loudness</h2>
+        <p class="hint">Applies to the whole video, on top of each clip's volume.</p>
+        <div class="vol-big small">
+          <span id="masterPct">100%</span>
+          <span id="masterDb" class="db">+0.0 dB</span>
+        </div>
+        <input id="masterSlider" type="range" min="0" max="1000" step="5" value="100" class="vol-slider" />
+        <label class="toggle">
+          <input id="limiter" type="checkbox" checked />
+          <span><b>Limiter</b> — lets you boost hard without crackling. Keep on for loud results.</span>
+        </label>
+        <label class="toggle">
+          <input id="normalize" type="checkbox" />
+          <span><b>Loudness normalize</b> on export, target
+            <select id="normTarget">
+              <option value="-16">-16 LUFS (podcast)</option>
+              <option value="-14">-14 LUFS (YouTube)</option>
+              <option value="-11" selected>-11 LUFS (loud)</option>
+              <option value="-8">-8 LUFS (very loud)</option>
+              <option value="-6">-6 LUFS (max)</option>
+            </select>
+          </span>
+        </label>
+        <div class="legend">
+          <span><i class="sw ok"></i>OK</span>
+          <span><i class="sw lim"></i>Limiter working</span>
+          <span><i class="sw bad"></i>Distorting</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Timeline -->
+  <section class="timeline-panel">
+    <div class="tl-toolbar">
+      <button id="undoBtn" class="btn small ghost" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+      <button id="redoBtn" class="btn small ghost" title="Redo (Ctrl+Y)" disabled>↷ Redo</button>
+      <button id="splitBtn" class="btn small ghost" title="Split at playhead (S)">✂ Split</button>
+      <button id="delBtn" class="btn small ghost" title="Delete selected (Del)">🗑 Delete</button>
+      <div class="spacer"></div>
+      <span class="hint">Drag clips to move or reorder · drag empty space or Ctrl+A to select several · Space play · S split</span>
+      <label class="inline">Zoom <input id="zoom" type="range" min="5" max="300" value="60" /></label>
+    </div>
+    <div class="tl-scroll" id="tlScroll">
+      <div class="tl-inner" id="tlInner">
+        <canvas id="ruler" class="ruler" height="24"></canvas>
+        <div class="track ov-track" id="ovTrack"></div>
+        <div class="track" id="track"></div>
+        <div class="track ov-track mu-track" id="muTrack"></div>
+        <div class="playhead" id="playhead"><div class="ph-head"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <audio id="musicAudio" preload="auto"></audio>
+
+  <!-- Export dialog -->
+  <div class="modal hidden" id="exportModal">
+    <div class="modal-card">
+      <h2 id="exportTitle">Exporting…</h2>
+      <div class="export-preview" id="exportPreviewBox">
+        <img id="exportPreview" alt="" />
+        <span id="exportPreviewTime" class="export-preview-time"></span>
+      </div>
+      <div class="progress"><div id="exportBar"></div></div>
+      <p id="exportMsg" class="hint">Rendering with FFmpeg</p>
+      <div class="actions right">
+        <button id="exportCancel" class="btn ghost">Cancel</button>
+        <a id="exportDownload" class="btn primary hidden" href="#">Download MP4</a>
+        <button id="exportReveal" class="btn hidden">Show in folder</button>
+        <button id="exportPlay" class="btn primary hidden">▶ Play video</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dropOverlay" class="drop-overlay hidden">Drop to import</div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
