@@ -1,0 +1,14 @@
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.env
+.env.*
+*.log
+*.tmp
+node_modules/
+dist/
+exports/
+uploads/
+projects/
+*.exe
